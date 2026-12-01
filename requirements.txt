@@ -1,0 +1,11 @@
+# Dependencias de VanessaEDO (versiones probadas con Python 3.14.5).
+# Requiere Python 3.12 o superior (NumPy 2.5 no admite versiones anteriores).
+streamlit==1.67.0
+sympy==1.14.0
+numpy==2.5.3
+pandas==3.0.6
+plotly==7.1.0
+matplotlib==3.11.2
+pillow==12.3.0
+opencv-python-headless==5.0.0.93
+pytesseract==0.3.13

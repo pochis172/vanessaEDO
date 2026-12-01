@@ -1,0 +1,43 @@
+"""Herramientas centrales de interpretacion matematica."""
+
+from src.core.parser import (
+    DX,
+    DY,
+    f,
+    g,
+    M,
+    N,
+    P,
+    Q,
+    x,
+    y,
+    clasificar_ecuacion,
+    convertir_diferenciales_a_derivada,
+    es_separable,
+    interpretar_derivada,
+    interpretar_separable,
+    normalizar_texto,
+    obtener_lado_derecho,
+    parsear_expresion,
+)
+
+__all__ = [
+    "DX",
+    "DY",
+    "f",
+    "g",
+    "M",
+    "N",
+    "P",
+    "Q",
+    "x",
+    "y",
+    "clasificar_ecuacion",
+    "convertir_diferenciales_a_derivada",
+    "es_separable",
+    "interpretar_derivada",
+    "interpretar_separable",
+    "normalizar_texto",
+    "obtener_lado_derecho",
+    "parsear_expresion",
+]

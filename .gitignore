@@ -1,0 +1,45 @@
+# ---------------- Entornos virtuales ----------------
+.venv/
+venv/
+env/
+
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# ---------------- Streamlit / secretos ----------------
+.streamlit/secrets.toml
+.env
+*.env
+*.key
+*.pem
+credenciales*
+secrets*
+
+# ---------------- Bases de datos locales ----------------
+*.db
+*.sqlite
+*.sqlite3
+
+# ---------------- Editores ----------------
+.vscode/
+.idea/
+.claude/
+
+# ---------------- Sistema operativo ----------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------- Temporales ----------------
+*.log
+*.tmp
+~$*
+
+# ---------------- Distribución (se genera, no se versiona) ----------------
+paquetes/
+ENTREGA_VANESSAEDO/
+*.zip
