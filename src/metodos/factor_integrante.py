@@ -381,6 +381,9 @@ def render_factor_integrante():
             sp.latex(resultado["solucion_particular"])
         )
 
+    for supuesto in resultado.get("supuestos") or ():
+        st.info(supuesto)
+
     st.markdown("### Verificación de la solución")
 
     if resultado.get("verificada"):

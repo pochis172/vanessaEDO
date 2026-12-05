@@ -421,6 +421,253 @@ def integrar_lados(datos_separacion):
 
 
 # ============================================================
+# FUNCIONES POR TRAMOS (VALOR ABSOLUTO)
+# ============================================================
+#
+# sp.dsolve (SymPy 1.14) integra mal algunas funciones por tramos:
+# para dy/dx = |x| devuelve y = x²/2 + C, que es falso cuando x < 0.
+# Por eso, si la ecuación contiene |·|, el programa calcula él mismo
+# la antiderivada, la comprueba numéricamente en ambos lados de cada
+# tramo y, si no la puede garantizar, rechaza la ecuación con un
+# mensaje claro en lugar de mostrar una solución falsa.
+
+FUNCIONES_POR_TRAMOS = (
+    sp.Abs,
+    sp.sign,
+    sp.Piecewise,
+    sp.Heaviside,
+    sp.Max,
+    sp.Min,
+)
+
+MENSAJE_TRAMOS_Y = (
+    "La ecuación contiene un valor absoluto (o una función por tramos) "
+    "que depende de y. Su solución cambia según el signo de y, y el "
+    "programa no la resuelve automáticamente para no mostrar una "
+    "solución incorrecta. Resuélvela por casos: por ejemplo, para "
+    "dy/dx = |y| escribe dy/dx = y (cuando y > 0) o dy/dx = -y "
+    "(cuando y < 0)."
+)
+
+MENSAJE_TRAMOS_X = (
+    "La ecuación contiene un valor absoluto (o una función por tramos) "
+    "cuya integral el programa no puede garantizar en todos los tramos. "
+    "Para no mostrar una solución incorrecta, resuélvela por intervalos: "
+    "por ejemplo, para |x| escribe x (cuando x > 0) o -x (cuando x < 0)."
+)
+
+
+def contiene_funcion_por_tramos(expresion):
+    """True si la expresión contiene |·|, sign, Piecewise, máx o mín."""
+    try:
+        return sp.sympify(expresion).has(*FUNCIONES_POR_TRAMOS)
+    except (TypeError, ValueError, sp.SympifyError):
+        return False
+
+
+def _evaluar_real(expresion, valor):
+    """Valor real y finito de expresion(x = valor), o None."""
+    try:
+        resultado = complex(sp.N(expresion.subs(x, valor), 20))
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+    if (
+        resultado != resultado
+        or abs(resultado) == float("inf")
+        or abs(resultado.imag) > 1e-9
+    ):
+        return None
+
+    return resultado.real
+
+
+def _antiderivada_es_correcta(antiderivada, integrando):
+    """
+    Comprueba numéricamente que antiderivada' = integrando en puntos
+    de los dos lados de cada tramo (−8 ≤ x ≤ 8) y que la antiderivada
+    no salta (es continua) donde el integrando está definido.
+    """
+    puntos = [
+        sp.Rational(k, 7) + sp.Rational(1, 113)
+        for k in range(-56, 57)
+    ]
+    h = 1e-6
+    comprobados = 0
+
+    for punto in puntos:
+        valor_f = _evaluar_real(integrando, punto)
+
+        if valor_f is None:
+            continue
+
+        izquierda = _evaluar_real(antiderivada, punto - sp.Float(h, 30))
+        derecha = _evaluar_real(antiderivada, punto + sp.Float(h, 30))
+
+        if izquierda is None or derecha is None:
+            return False
+
+        derivada = (derecha - izquierda) / (2 * h)
+
+        if abs(derivada - valor_f) > 1e-4 * max(1.0, abs(valor_f)):
+            return False
+
+        comprobados += 1
+
+    if comprobados < 10:
+        return False
+
+    # Continuidad: entre puntos vecinos el cambio debe ser pequeño.
+    valores = [
+        (punto, _evaluar_real(antiderivada, punto))
+        for punto in puntos
+    ]
+    for (p1, v1), (p2, v2) in zip(valores, valores[1:]):
+        if v1 is None or v2 is None:
+            continue
+        pendiente_max = max(
+            abs(_evaluar_real(integrando, p) or 0.0)
+            for p in (p1, (p1 + p2) / 2, p2)
+        )
+        if abs(v2 - v1) > 2 * pendiente_max * float(p2 - p1) + 1e-6:
+            return False
+
+    return True
+
+
+def antiderivada_por_tramos(integrando):
+    """
+    Calcula ∫ integrando dx cuando contiene |u(x)|.
+
+    Si integrando = |u(x)|·h(x) y u cambia de signo en una sola raíz
+    real r, se usa
+
+        ∫ |u|·h dx = (|u|/u) · ∫_r^x u·h dt,
+
+    que es continua y, para |x|, da x·|x|/2. Si no, se usa la integral
+    por tramos de SymPy. Solo se acepta un resultado que pase la
+    comprobación numérica; si ninguno la pasa, se lanza ValueError.
+    """
+    integrando = sp.sympify(integrando)
+    candidatos = []
+
+    absolutos = integrando.atoms(sp.Abs)
+
+    if len(absolutos) == 1 and not integrando.has(
+        sp.sign, sp.Piecewise, sp.Heaviside, sp.Max, sp.Min
+    ):
+        absoluto = next(iter(absolutos))
+        u = absoluto.args[0]
+        h = sp.simplify(integrando / absoluto)
+
+        if not h.has(sp.Abs) and u.is_polynomial(x):
+            try:
+                raices = sorted(
+                    set(sp.Poly(u, x).real_roots())
+                )
+            except (sp.PolynomialError, NotImplementedError):
+                raices = None
+
+            t = sp.Dummy("t", real=True)
+
+            if raices is not None and len(raices) == 1:
+                raiz = raices[0]
+                g = sp.integrate((u * h).subs(x, t), (t, raiz, x))
+
+                if not _contiene_integral_pendiente(g):
+                    candidatos.append(
+                        sp.factor(sp.simplify(g)) * absoluto / u
+                    )
+
+            elif raices == []:
+                # u no cambia de signo: |u| = ±u en toda la recta.
+                signo = sp.sign(u.subs(x, 0))
+                g = sp.integrate(signo * u * h, x)
+
+                if not _contiene_integral_pendiente(g):
+                    candidatos.append(sp.simplify(g))
+
+    try:
+        integral_sympy = sp.integrate(integrando, x)
+
+        if not _contiene_integral_pendiente(integral_sympy):
+            candidatos.append(integral_sympy)
+    except (NotImplementedError, ValueError, TypeError):
+        pass
+
+    for candidato in candidatos:
+        if _antiderivada_es_correcta(candidato, integrando):
+            return candidato
+
+    raise ValueError(MENSAJE_TRAMOS_X)
+
+
+def _ramas_con_tramos(parte_y, antiderivada, condicion=None):
+    """
+    Resuelve dy/dx = F'(x)·g(y) con el cambio s = F(x):
+    dy/ds = g(y) es una ecuación autónoma sin valor absoluto; su
+    solución y = Φ(s) da y = Φ(F(x)).
+    """
+    s = sp.Symbol("s", real=True)
+    funcion_aux = sp.Function("y")
+    ecuacion_aux = sp.Eq(
+        funcion_aux(s).diff(s),
+        parte_y.subs(y, funcion_aux(s)),
+    )
+
+    argumentos = {}
+
+    if condicion is not None:
+        x0, y0 = condicion
+        argumentos["ics"] = {funcion_aux(antiderivada.subs(x, x0)): y0}
+
+    solucion = sp.dsolve(ecuacion_aux, funcion_aux(s), **argumentos)
+
+    if not isinstance(solucion, (list, tuple)):
+        solucion = [solucion]
+
+    ramas = []
+
+    for rama in solucion:
+        if not isinstance(rama, sp.Equality):
+            continue
+
+        lado_derecho = rama.rhs.subs(s, antiderivada)
+
+        if rama.lhs == funcion_aux(s):
+            ramas.append(sp.Eq(funcion_aux(x), lado_derecho))
+        else:
+            ramas.append(
+                sp.Eq(rama.lhs.subs(s, antiderivada)
+                      .subs(funcion_aux(s), funcion_aux(x)),
+                      lado_derecho)
+            )
+
+    ramas_reales = [rama for rama in ramas if not rama.rhs.has(sp.I)]
+
+    return ramas_reales or ramas
+
+
+def _verificar_numericamente(expresion, solucion):
+    """
+    Verificación numérica de y = S(x) para ecuaciones con |·|:
+    compara S'(x) con F(x, S(x)) en puntos de los dos lados de cada
+    tramo, donde S está definida.
+    """
+    funcion_y = sp.Function("y")
+
+    if (
+        not isinstance(solucion, sp.Equality)
+        or solucion.lhs not in (funcion_y(x), y)
+    ):
+        return False
+
+    lado_derecho = expresion.subs(y, solucion.rhs)
+
+    return _antiderivada_es_correcta(solucion.rhs, lado_derecho)
+
+
+# ============================================================
 # CREAR ECUACIÓN DIFERENCIAL PARA SYMPY
 # ============================================================
 
@@ -1089,6 +1336,16 @@ def resolver_separable(
 
     separacion = separar_variables(expresion)
 
+    # Valor absoluto u otra función por tramos: se resuelve con la
+    # antiderivada comprobada por tramos (ver antiderivada_por_tramos).
+    por_tramos = contiene_funcion_por_tramos(expresion)
+
+    if por_tramos and (
+        contiene_funcion_por_tramos(separacion["parte_y"])
+        or contiene_funcion_por_tramos(separacion["coeficiente"])
+    ):
+        raise ValueError(MENSAJE_TRAMOS_Y)
+
     # ========================================================
     # PASO 3. BUSCAR SOLUCIONES CONSTANTES
     # ========================================================
@@ -1112,13 +1369,41 @@ def resolver_separable(
     # PASO 5. INTEGRAR AMBOS LADOS
     # ========================================================
 
-    integrales = integrar_lados(separacion)
+    if por_tramos:
+        integral_y = sp.integrate(separacion["lado_y"], y)
+
+        if _contiene_integral_pendiente(integral_y):
+            raise ValueError(
+                "SymPy no pudo resolver la integral respecto a y."
+            )
+
+        integral_y = _logaritmo_con_valor_absoluto(
+            _simplificar(integral_y)
+        )
+        integral_x = antiderivada_por_tramos(separacion["lado_x"])
+
+        integrales = {
+            "integral_y": integral_y,
+            "integral_x": integral_x,
+            "ecuacion_integrada": sp.Eq(integral_y, integral_x + C),
+        }
+    else:
+        integrales = integrar_lados(separacion)
 
     # ========================================================
     # PASO 6. SOLUCIÓN GENERAL
     # ========================================================
 
-    soluciones_generales = resolver_general(expresion, todas=True)
+    if por_tramos:
+        try:
+            soluciones_generales = _ramas_con_tramos(
+                separacion["parte_y"],
+                integrales["integral_x"],
+            )
+        except (NotImplementedError, ValueError, TypeError):
+            soluciones_generales = []
+    else:
+        soluciones_generales = resolver_general(expresion, todas=True)
 
     if soluciones_generales:
         solucion_general = soluciones_generales[0]
@@ -1210,11 +1495,22 @@ def resolver_separable(
             # OBTENER SOLUCIÓN PARTICULAR
             # ------------------------------------------------
 
-            solucion_particular = resolver_particular(
-                expresion,
-                valor_x0,
-                valor_y0,
-            )
+            if por_tramos:
+                try:
+                    ramas = _ramas_con_tramos(
+                        separacion["parte_y"],
+                        integrales["integral_x"],
+                        (valor_x0, valor_y0),
+                    )
+                    solucion_particular = ramas[0] if ramas else None
+                except (NotImplementedError, ValueError, TypeError):
+                    solucion_particular = None
+            else:
+                solucion_particular = resolver_particular(
+                    expresion,
+                    valor_x0,
+                    valor_y0,
+                )
 
             if solucion_particular is None:
                 raise ValueError(
@@ -1294,6 +1590,12 @@ def resolver_separable(
             valor_y0,
         )
 
+        if por_tramos and not verificacion_ecuacion:
+            verificacion_ecuacion = _verificar_numericamente(
+                expresion,
+                solucion_particular,
+            )
+
         resultado["verificada"] = (
             verificacion_ecuacion and verificacion_condicion
         )
@@ -1308,5 +1610,18 @@ def resolver_separable(
             expresion,
             solucion_general,
         )
+
+        if por_tramos and not resultado["verificada"]:
+            resultado["verificada"] = _verificar_numericamente(
+                expresion,
+                solucion_general.subs(C, 1).subs(
+                    sp.Symbol("C1"), 1
+                ),
+            )
+
+    # Con funciones por tramos no se muestra una solución que no se
+    # haya podido comprobar: es preferible un mensaje claro.
+    if por_tramos and not resultado["verificada"]:
+        raise ValueError(MENSAJE_TRAMOS_X)
 
     return resultado

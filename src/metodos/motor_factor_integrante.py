@@ -11,6 +11,10 @@ solución. Es independiente del motor de ecuaciones lineales.
 import sympy as sp
 
 from src.core.condiciones_iniciales import validar_dominio_en_punto
+from src.core.supuestos import (
+    constantes_no_nulas,
+    residuo_es_cero_numericamente,
+)
 from src.core.parser import (
     normalizar_texto,
     parsear_expresion,
@@ -191,6 +195,14 @@ def resolver_lineal(texto, usar_condicion=False, x0=0, y0=1):
             derecha,
             {"DER": derivada},
         )
+    )
+
+    # Constantes con letra (k, a, b...): se suponen reales y distintas
+    # de cero; así SymPy no separa el caso k = 0 en una solución por
+    # casos con la que no se puede despejar C.
+    expresion_original, supuestos = constantes_no_nulas(
+        expresion_original,
+        excluir=(derivada,),
     )
 
     # --------------------------------------------------------
@@ -495,6 +507,11 @@ def resolver_lineal(texto, usar_condicion=False, x0=0, y0=1):
 
     verificada = residuo_original == 0
 
+    # Soluciones por tramos (|x|): sp.simplify no siempre reduce el
+    # residuo a cero; se comprueba numéricamente en ambos tramos.
+    if not verificada and residuo_original.has(sp.Abs, sp.Piecewise):
+        verificada = residuo_es_cero_numericamente(residuo_original)
+
     # --------------------------------------------------------
     # DEVOLVER RESULTADOS
     # Se conservan las claves utilizadas por la interfaz.
@@ -518,6 +535,7 @@ def resolver_lineal(texto, usar_condicion=False, x0=0, y0=1):
         "dominio_punto_inicial_validado": usar_condicion,
         "restricciones_dominio": tuple(restricciones_dominio),
         "singularidades_x": tuple(singularidades),
+        "supuestos": supuestos,
     }
 
 

@@ -399,7 +399,11 @@ def _mostrar_procedimiento(resultado, texto):
     )
 
     if isinstance(solucion, sp.Equality) and solucion.lhs == sp.Function("y")(x):
-        derivada = sp.simplify(sp.diff(solucion.rhs, x))
+        # La derivada de |u| es sign(u); se escribe sign(u) = |u|/u para
+        # que, por ejemplo, (x·|x|/2)' se muestre como |x| y no por casos.
+        derivada = sp.simplify(
+            sp.diff(solucion.rhs, x).replace(sp.sign, lambda u: sp.Abs(u) / u)
+        )
         sustituida = sp.simplify(expresion.subs(y, solucion.rhs))
         st.write(
             "Se deriva la solución y se compara con el lado derecho de la "

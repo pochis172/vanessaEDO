@@ -83,9 +83,22 @@ def verificar_para_modulo(texto, modulo):
         if modulo in ("separables", "lineales", "factor"):
             if _es_forma_diferencial(texto):
                 if modulo == "separables":
-                    clasif = clasificar_ecuacion(texto)
-                    if clasif["tipo"] == "Variables separables":
-                        return True, "Sí es una ecuación de variables separables."
+                    # M dx + N dy = 0  ⇔  dy/dx = −M/N. Es separable si
+                    # −M/N se puede escribir como f(x)·g(y); así se
+                    # reconocen M(x)dx + N(y)dy = 0 (que el clasificador
+                    # general etiqueta como exacta) y casos como y dx − x dy = 0.
+                    M, N, _, _ = _derivadas_parciales(texto)
+                    if N != 0 and es_separable(sp.simplify(-M / N)):
+                        if not M.has(y) and not N.has(x):
+                            return True, (
+                                "Sí es una ecuación de variables separables: "
+                                "tiene la forma M(x) dx + N(y) dy = 0, cada "
+                                "diferencial está acompañado solo por su variable."
+                            )
+                        return True, (
+                            "Sí es una ecuación de variables separables: "
+                            "dy/dx = −M/N se puede escribir como f(x)·g(y)."
+                        )
                     return False, _no_corresponde(nombre, texto)
                 return False, (
                     "No es una ecuación lineal escrita con y' o dy/dx: está en la "

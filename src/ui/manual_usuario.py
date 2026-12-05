@@ -15,7 +15,8 @@ def render_manual_usuario():
 
     st.header("1. Instalación")
     st.markdown(
-        "1. Instala **Python 3** y agrégalo al PATH.\n"
+        "1. Instala **Python 3.14.5 (incluido en el instalador)** y "
+        "agrégalo al PATH.\n"
         "2. Abre una terminal en la carpeta del proyecto.\n"
         "3. Crea el entorno virtual:"
     )

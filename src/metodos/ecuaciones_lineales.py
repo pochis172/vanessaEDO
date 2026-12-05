@@ -353,6 +353,9 @@ def render_ecuaciones_lineales():
     # 13. VERIFICACION
     # =========================================================
 
+    for supuesto in resultado.get("supuestos") or ():
+        st.info(supuesto)
+
     st.markdown("### Verificación de la solución")
 
     if resultado.get("verificada"):

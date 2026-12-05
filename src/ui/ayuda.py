@@ -201,7 +201,6 @@ def render_ayuda():
     st.header("Errores frecuentes y cómo resolverlos")
     st.table({
         "Mensaje o situación": [
-            "«símbolos no permitidos: xy»",
             "«no es de variables separables»",
             "«La ecuación debe contener los diferenciales dx y dy»",
             "«Para este módulo utiliza la forma M dx + N dy = 0»",
@@ -212,7 +211,6 @@ def render_ayuda():
             "La gráfica no aparece",
         ],
         "Solución": [
-            "Escribe x*y con signo de multiplicación.",
             "La derivada no se puede factorizar como f(x)·g(y); prueba con "
             "el módulo de ecuaciones lineales.",
             "Incluye dx y dy, por ejemplo (2*x+y)dx + (x+2*y)dy = 0.",

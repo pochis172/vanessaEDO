@@ -24,7 +24,7 @@ Esta guía explica cómo instalar y abrir VanessaEDO desde la memoria USB.
 | Situación | ¿Necesita Internet? |
 |---|---|
 | El computador tiene **Python 3.14**, o se instala el Python incluido en la USB | **No.** Las librerías se instalan desde la carpeta `paquetes`. |
-| El computador tiene **Python 3.12 o 3.13** | **Sí, solo durante la instalación.** Las librerías incluidas son para Python 3.14, así que `instalar.bat` las descarga de Internet automáticamente. |
+| El computador tiene **otra versión** (3.12, 3.13 o 3.15 en adelante) | **Sí, solo durante la instalación.** Las librerías incluidas son para Python 3.14. `instalar.bat` muestra un aviso: lo recomendado es instalar el Python 3.14.5 incluido; si se continúa con la otra versión, las librerías se descargan de Internet. |
 | El computador tiene Python 3.11 o anterior | Debe instalarse el Python incluido en la USB. |
 | **Usar el programa** después de instalarlo | **No.** |
 
@@ -69,7 +69,7 @@ Para **cerrar** el programa, cierre la ventana negra o pulse `Ctrl + C` en ella.
 |---|---|
 | «No se encontró Python 3.12 o superior» | Instale `python-3.14.5-amd64.exe` marcando **Add python.exe to PATH**. Luego **cierre** la ventana y ejecute `instalar.bat` otra vez. |
 | Se instaló Python pero sigue sin encontrarlo | No se marcó «Add python.exe to PATH». Ejecute de nuevo el instalador de Python → **Modify** → marque **Add Python to environment variables**. |
-| «Los paquetes incluidos no corresponden a esta versión de Python» | Es un aviso, no un error. El computador tiene otra versión de Python (3.12 o 3.13); el script descarga las librerías de Internet. Si no hay conexión, instale el Python 3.14.5 incluido. |
+| «[AVISO] Este computador no tiene Python 3.14, sino Python 3.x» | Es un aviso, no un error. Lo recomendado es instalar el Python 3.14.5 incluido y ejecutar `instalar.bat` otra vez (así no se necesita Internet). Si responde `S`, continúa con la otra versión y descarga las librerías de Internet. |
 | «No se pudieron instalar las dependencias» | Sin Internet y con otra versión de Python. Instale el Python incluido y ejecute de nuevo `instalar.bat`. |
 | «VanessaEDO todavía no está instalado en esta carpeta» | Ejecute primero `instalar.bat` en la misma carpeta. |
 | El navegador no se abre solo | Abra el navegador y escriba `http://localhost:8501`. |

@@ -152,11 +152,18 @@ section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
     align-items: center;
     gap: 0.55rem;
     margin: 1.05rem 0 0 0.1rem;
-    padding-bottom: 0.55rem;
+    padding-bottom: 0.6rem;
     font-size: 16.5px;
     font-weight: 800;
     letter-spacing: 1.3px;
     color: #6A3B92;
+}
+
+/* Streamlit pone margin-bottom: -19px al contenedor de cada markdown;
+   con eso el botón resaltado (y su sombra) subía y tapaba el título del
+   grupo. Se anula solo en los títulos del menú. */
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"]:has(.menu-grupo) {
+    margin-bottom: 0 !important;
 }
 
 .menu-grupo::after {

@@ -577,24 +577,16 @@ def crear_grafica_solucion(
 
     try:
         expresion = _extraer_rhs(solucion)
-    except Exception as e:
-        print("ERROR al extraer RHS:", e)
+    except Exception:
         return None
-
-    print("===================================")
-    print("EXPRESIÓN A GRAFICAR:")
-    print(expresion)
-    print("===================================")
 
     # ---------------------------------------------------------
     # No intentar graficar integrales simbólicas
     # ---------------------------------------------------------
     try:
         if expresion.has(sp.Integral):
-            print("La expresión contiene una Integral.")
             return None
-    except Exception as e:
-        print("Error verificando Integral:", e)
+    except Exception:
         return None
 
     # ---------------------------------------------------------
@@ -609,17 +601,10 @@ def crear_grafica_solucion(
             cantidad=700,
         )
 
-    except Exception as e:
-
-        print("ERROR evaluando función:")
-        print(e)
-
+    except Exception:
         return None
 
     if valores_x is None or valores_y is None:
-
-        print("No fue posible evaluar la función.")
-
         return None
 
     figura = go.Figure()
@@ -764,11 +749,7 @@ def crear_curvas_nivel(
             dtype=float,
         )
 
-    except Exception as error:
-
-        print("ERROR EN crear_curvas_nivel():")
-        print(error)
-
+    except Exception:
         raise
 
     if valores.ndim == 0:
